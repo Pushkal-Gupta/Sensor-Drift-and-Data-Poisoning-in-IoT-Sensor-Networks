@@ -121,6 +121,15 @@ class FogConfig:
     #: the same drift-correction error and far fewer spurious safety trips.
     allow_reattribution: bool = False
 
+    #: Withdrawal revocation (second-round revision).  Ageing cannot vanish
+    #: abruptly; a standing correction whose bias collapses within a couple of
+    #: windows means the "drift" was injected and has been withdrawn, so the
+    #: correction is revoked and a security alert raised.  Off by default so
+    #: that every earlier result reproduces.
+    revoke_on_withdrawal: bool = False
+    withdrawal_window: int = 8           # samples per median window
+    withdrawal_min_sigma: float = 6.0    # |offset| must exceed this many residual sigmas
+
     #: Ablation switch.  With differential_response = False every detected
     #: deviation is answered the same way -- recalibrate and keep adapting --
     #: which is the behaviour of the prior art.  Everything else in the pipeline
