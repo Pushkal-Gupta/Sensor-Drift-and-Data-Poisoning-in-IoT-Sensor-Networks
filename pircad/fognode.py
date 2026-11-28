@@ -134,6 +134,8 @@ class PIRCADFogNode:
         self._invocations = 0
         self._last_class: Dict[str, tuple] = {}
         self._engage_until: Dict[str, int] = {c: -1 for c in self.channels}
+        self._rhist: Dict[str, list] = {c: [] for c in self.channels}
+        self.revocations: List[tuple] = []
 
     # ------------------------------------------------------------------
     def run(self, frames_iter, truth_labels: Optional[np.ndarray] = None) -> RunResult:
@@ -214,6 +216,11 @@ class PIRCADFogNode:
                                True, True, residual[c], 0.0, note="warmup")
                    for c in self.channels}
             return dec
+
+        # ---------------- withdrawal revocation (optional) -----------------
+        if self.cfg.revoke_on_withdrawal:
+            for c in self.channels:
+                self._check_withdrawal(k, c, residual[c])
 
         # ---------------- E2/E3: residual push + statistical trigger --------
         zs, states = {}, {}
@@ -366,6 +373,41 @@ class PIRCADFogNode:
         # ---------------- E1/E7: governed state re-anchoring ----------------
         self.twin.update(corrected, self.gov.trust_weights())
         return decisions
+
+    # ------------------------------------------------------------------
+    def _check_withdrawal(self, k: int, c: str, r: float) -> None:
+        """Revoke a standing correction whose bias has collapsed abruptly.
+
+        Two consecutive windows of m samples: the median residual must have
+        moved against the correction by at least 70 % of it, and the latest
+        window must sit at -offset (the raw reading has returned to the
+        reference).  Benign ageing cannot remove a bias of this size within
+        2m samples, so the earlier "drift" was an injection.
+        """
+        m = self.cfg.withdrawal_window
+        h = self._rhist[c]
+        h.append(r)
+        if len(h) > 2 * m:
+            del h[0]
+        off = self.cal.total(c)
+        sig = self.res[c].base.sigma
+        if len(h) < 2 * m or abs(off) < self.cfg.withdrawal_min_sigma * sig:
+            return
+        prev, last = float(np.median(h[:m])), float(np.median(h[m:]))
+        jump = last - prev
+        if (np.sign(jump) == -np.sign(off) and abs(jump) >= 0.7 * abs(off)
+                and abs(last + off) <= 0.3 * abs(off) + 3.0 * sig):
+            self.cal.offset[c] = 0.0
+            self.revocations.append((k, c, off))
+            self.ctrl.alerts.append(Alert(k, c, "security",
+                                          "correction revoked: corrected bias vanished "
+                                          "abruptly (suspected injection withdrawn)", 0.9))
+            g = self.gov.ch[c]
+            if g.state is ChannelState.DRIFTING:
+                g.state = ChannelState.WATCH
+            self.gov.log.append(f"{c}: correction {off:+.3f} revoked at {k} (withdrawal)")
+            self._last_class.pop(c, None)
+            h.clear()
 
     # ------------------------------------------------------------------
     def _apply_verdict(self, verdict, out: RunResult,

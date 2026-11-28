@@ -1,0 +1,14 @@
+{
+  "title": "PIRCAD: code and experiments for \"Ageing or Attack: Cause-Aware Learning for Safe Self-Calibration Under Disguised Sensor Poisoning\"",
+  "upload_type": "software",
+  "description": "Fog pipeline (PIRCAD), scenario and attack generators, comparison systems, regression tests and the experiment scripts (experiments/exp1 to exp23) that regenerate every table and figure of the manuscript submitted to Array (ARRAY-D-26-07637), including the second-revision experiments 18 to 23.",
+  "creators": [
+    {"name": "Gupta, Pushkal", "affiliation": "School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India"},
+    {"name": "M, Shridhar", "affiliation": "School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India"},
+    {"name": "Kaushik, Vanka", "affiliation": "School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India"},
+    {"name": "Veeragandham, Syamasudha", "affiliation": "School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India"}
+  ],
+  "license": "Apache-2.0",
+  "keywords": ["sensor drift", "data poisoning", "self-calibration", "IoT", "fog computing", "root-cause classification"],
+  "version": "v2.0-array-r2"
+}
